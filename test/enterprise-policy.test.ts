@@ -9,7 +9,7 @@ import {
   assertSafePolicyPath,
   mergeMonotonicPolicy,
   resolveManagedPolicyLocation,
-} from '../src/index.ts'
+} from '../lib/index.js'
 
 test('monotonic policy tightening blocks user relaxation attempts', () => {
   const source = resolveManagedPolicyLocation('win32')
