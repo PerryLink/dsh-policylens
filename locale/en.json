@@ -1,0 +1,7 @@
+{
+  "name": "Enterprise Policy & Intranet Mirror",
+  "description": "Read-only enterprise managed policy plane (HKLM / MDM / /etc) with monotonic tightening enforcement and offline Format 1 intranet mirror generator.",
+  "tools": {
+    "policy_explain_effective": "Explain the effective merged enterprise policy, source precedence, and any user relaxations blocked by managed controls."
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "企业策略管控与内网镜像源",
+  "description": "只读企业托管策略控制面（Windows HKLM / macOS MDM / Linux /etc），强制单调收紧并提供离线 Format 1 内网镜像索引生成工具。",
+  "tools": {
+    "policy_explain_effective": "解释当前生效的合并企业策略、策略来源优先级以及被托管策略拦截的用户放宽项。"
+  }
+}
