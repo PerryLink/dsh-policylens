@@ -27,6 +27,8 @@
     "icon.svg",
     "locale/*.json",
     "README.md",
+    "README-en.md",
+    "docs/*.md",
     "LICENSE"
   ],
   "dsh": {
