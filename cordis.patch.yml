@@ -1,7 +1,7 @@
-plugins:
-  - id: perrylink-enterprise-policy
-    name: dsh-policylens
-    config:
-      enforceManagedPolicy: true
-      failClosedOnMissingPolicy: false
-      maxSummaryBytes: 8192
+- insert:
+    - id: perrylink-enterprise-policy
+      name: dsh-policylens
+      config:
+        enforceManagedPolicy: true
+        failClosedOnMissingPolicy: false
+        maxSummaryBytes: 8192
