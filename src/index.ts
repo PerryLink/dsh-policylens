@@ -1,8 +1,12 @@
 import type { EnterprisePolicyConfig, EnterprisePolicyDocument } from './contracts.js'
 import { EnterprisePolicyEngine, formatPolicySummary } from './core.js'
 
+const renderValue = (_args: unknown, value: unknown): Array<{ type: 'text'; text: string }> => [
+  { type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value ?? null) },
+]
+
 export const name = 'dsh-policylens'
-export const inject = { optional: ['perrylinkSecret', 'approval', 'tools'] as const }
+export const inject = ['tools'] as const
 
 export const Config = {
   enforceManagedPolicy: true,
@@ -18,7 +22,11 @@ export interface CordisContextLike {
     register?: (def: {
       name: string
       description: string
-      inputSchema: Record<string, unknown>
+      parameters: Record<string, unknown>
+      output: {
+        schema: Record<string, unknown>
+        render: (args: unknown, value: unknown) => Array<{ type: 'text'; text: string }>
+      }
       execute: (input: Record<string, unknown>) => Promise<unknown>
     }) => () => void
   }
@@ -28,7 +36,7 @@ export function apply(
   ctx: CordisContextLike,
   rawConfig: Partial<EnterprisePolicyConfig> = {},
   managedOverride?: EnterprisePolicyDocument,
-): EnterprisePolicyEngine {
+): void {
   const config: EnterprisePolicyConfig = {
     enforceManagedPolicy: rawConfig.enforceManagedPolicy ?? true,
     failClosedOnMissingPolicy: rawConfig.failClosedOnMissingPolicy ?? false,
@@ -47,7 +55,11 @@ export function apply(
       const disposeTool = ctx.tools.register({
         name: 'policy_explain_effective',
         description: 'Explain effective merged enterprise policy and blocked user relaxations (read-only).',
-        inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+        parameters: { type: 'object', properties: {}, additionalProperties: false },
+        output: {
+          schema: { type: 'object', additionalProperties: true },
+          render: renderValue,
+        },
         async execute() {
           const effective = engine.explainEffectivePolicy()
           return {
@@ -84,7 +96,6 @@ export function apply(
   if (ctx.effect) ctx.effect(registerLifecycle)
   else registerLifecycle()
 
-  return engine
 }
 
 export * from './contracts.js'
