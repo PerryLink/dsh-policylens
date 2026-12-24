@@ -8,11 +8,26 @@ const renderValue = (_args: unknown, value: unknown): Array<{ type: 'text'; text
 export const name = 'dsh-policylens'
 export const inject = ['tools'] as const
 
-export const Config = {
+const defaults = {
   enforceManagedPolicy: true,
   failClosedOnMissingPolicy: false,
   maxSummaryBytes: 8192,
 } satisfies EnterprisePolicyConfig
+
+export const Config = {
+  ...defaults,
+  '~standard': {
+    version: 1,
+    vendor: 'dsh-policylens',
+    validate(value: unknown) {
+      if (value === undefined) return { value: {} }
+      if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+        return { issues: [{ message: 'dsh-policylens config must be an object' }] }
+      }
+      return { value }
+    },
+  },
+}
 
 export interface CordisContextLike {
   provide?: (serviceName: string, value: unknown) => void
