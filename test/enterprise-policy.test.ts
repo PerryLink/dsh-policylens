@@ -53,8 +53,8 @@ test('Format 1 mirror builder accepts compliant packages and rejects unpinned/po
   const index = engine.buildFormat1MirrorIndex([
     {
       name: 'dsh-keyseam',
-      version: '0.1.0',
-      enginesDsh: '>=0.3.0-rc.4 <0.4.0-0',
+      version: '0.1.1',
+      enginesDsh: '>=0.3.0-rc.4 <0.5.0-0 || >=0.4.0-alpha.1 <0.5.0-0',
       titleEn: 'Secret Seam',
       descriptionEn: 'OS keyring handle seam',
       iconSizeBytes: 1024,
@@ -63,7 +63,7 @@ test('Format 1 mirror builder accepts compliant packages and rejects unpinned/po
     {
       name: 'bad-plugin',
       version: '^1.2.0',
-      enginesDsh: '>=0.3.0-rc.4 <0.4.0-0',
+      enginesDsh: '>=0.3.0-rc.4 <0.5.0-0 || >=0.4.0-alpha.1 <0.5.0-0',
       titleEn: 'Bad Plugin',
       descriptionEn: 'Contains postinstall and huge icon',
       iconSizeBytes: 64 * 1024,
