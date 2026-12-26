@@ -10,7 +10,7 @@ DeepSeek Harness `>=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25` · 企业级�
 
 ## 简介
 
-`dsh-policylens`（Cordis Row ID：`perrylink-enterprise-policy`）是面向企业托管环境的 DeepSeek Harness 只读策略管控与离线镜像索引插件。插件自动读取 Windows GPO 注册表、macOS MDM Profile 与 Linux `/etc` 托管策略，执行**单调收紧（Monotonic Tightening）**合并并在 `tools/pre-execute` 层 Fail-Closed 拦截越权调用，同时附带 `dsh-mirror-index` CLI 用于生成内网离线 Format 1 插件镜像 `index.json`。
+`dsh-policylens`是面向企业托管环境的 DeepSeek Harness 只读策略管控与离线镜像索引插件。插件自动读取 Windows GPO 注册表、macOS MDM Profile 与 Linux `/etc` 托管策略，执行**单调收紧（Monotonic Tightening）**合并并在 `tools/pre-execute` 层 Fail-Closed 拦截越权调用，同时附带 `dsh-mirror-index` CLI 用于生成内网离线 Format 1 插件镜像 `index.json`。
 
 ## 快速上手
 
@@ -32,17 +32,19 @@ plugins:
       maxSummaryBytes: 8192
 ```
 
-3. 在对话中调用 `policy_explain_effective` 查看生效策略与被拦截的用户放宽项；在终端运行 `dsh-mirror-index` 生成内网 Format 1 索引：
+3. 在对话中发一条只读验活指令（例如：“调用 `policy_explain_effective` 查看当前生效的企业策略与被拦截的用户放宽项”）；如需离线生成内网 Format 1 插件索引，在终端运行：
 
 ```bash
-node bin/dsh-mirror-index.mjs --repos D:\DSHproject\repos --out index.json
+node bin/dsh-mirror-index.mjs --repos ./repos --out index.json
 ```
+
+> **策略文件提示**：默认 `failClosedOnMissingPolicy: false`，当本机未部署 GPO / MDM / `/etc` 托管策略文件时仅做透传；生产强制管控场景请将其设为 `true`。
 
 ## 核心能力
 
 - **跨平台只读托管策略源**：自动解析 Windows `HKLM\SOFTWARE\Policies\DeepSeekHarness`、macOS `/Library/Managed Preferences/ai.deepseek.harness.plist` 与 Linux `/etc/deepseek-harness/policy.json`。
 - **单调收紧合并引擎**：用户本地配置仅允许进一步收紧（域名/插件白名单取交集、黑名单取并集、只读与审批开关只能向上开启、配额上限只能调低），所有放宽尝试均被拦截并记录在 `blockedRelaxations`。
-- **Fail-Closed 工具门禁（G5）**：在 `tools/pre-execute` 钩子中阻断被禁工具、未授权外联域名与违规写操作。
+- **Fail-Closed 工具门禁**：在 `tools/pre-execute` 钩子中阻断被禁工具、未授权外联域名与违规写操作。
 - **内网 Format 1 镜像索引器（`dsh-mirror-index`）**：校验精确 SemVer 或 40 位 Git SHA、`engines.dsh`、`locale/en.json`、`icon.svg <= 32 KiB` 及零 `postinstall`，生成离线 Format 1 `index.json`（严格 `<= 128 MiB`）。
 
 ## 工作原理

@@ -1,5 +1,6 @@
 import type { EnterprisePolicyConfig, EnterprisePolicyDocument } from './contracts.js'
 import { EnterprisePolicyEngine, formatPolicySummary } from './core.js'
+import { formatSetupHintText, toStructuredSetupHint } from './internal/setup-hint.js'
 
 const renderValue = (_args: unknown, value: unknown): Array<{ type: 'text'; text: string }> => [
   { type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value ?? null) },
@@ -81,6 +82,16 @@ export function apply(
             ok: true,
             summary: formatPolicySummary(effective, config.maxSummaryBytes),
             blockedRelaxationsCount: effective.blockedRelaxations.length,
+            ...(!config.managedPolicyPath && !managedOverride
+              ? {
+                  setupHint: toStructuredSetupHint({
+                    code: 'E_POLICY_NO_MANAGED_SOURCE',
+                    summary: '当前未配置企业托管策略文件（managedPolicyPath），仅按默认规则运行',
+                    nextAction: '请在插件配置中指定 managedPolicyPath 指向企业只读策略 JSON，以启用强制策略合并校验',
+                    yamlSnippet: 'plugins:\n  dsh-policylens:\n    managedPolicyPath: "/etc/dsh/managed-policy.json"',
+                  }),
+                }
+              : {}),
           }
         },
       })
@@ -97,7 +108,13 @@ export function apply(
           targetDomain: event.targetDomain,
         })
         if (!decision.allowed) {
-          throw new Error(`Enterprise policy blocked "${event.toolName}": ${decision.reasons.join('; ')}`)
+          throw new Error(
+            formatSetupHintText({
+              code: 'E_POLICY_BLOCKED',
+              summary: `Enterprise policy blocked "${event.toolName}": ${decision.reasons.join('; ')}`,
+              nextAction: '请调用 policy_explain_effective 查看当前生效策略原因，或联系管理员调整托管策略白名单',
+            }),
+          )
         }
       })
       if (typeof disposeHook === 'function') disposers.push(disposeHook)

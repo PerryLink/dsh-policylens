@@ -10,7 +10,7 @@ DeepSeek Harness `>=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25` · Enterprise
 
 ## Overview
 
-`dsh-policylens` (Cordis Row ID: `perrylink-enterprise-policy`) is an enterprise read-only policy control plane and offline mirror index builder for DeepSeek Harness. It reads OS-managed policy sources on Windows (GPO registry), macOS (MDM Profile), and Linux (`/etc`), merges user configuration under **monotonic tightening**, enforces Fail-Closed `tools/pre-execute` blocking, and ships the `dsh-mirror-index` CLI to build air-gapped Format 1 `index.json` mirrors.
+`dsh-policylens` is an enterprise read-only policy control plane and offline mirror index builder for DeepSeek Harness. It reads OS-managed policy sources on Windows (GPO registry), macOS (MDM Profile), and Linux (`/etc`), merges user configuration under **monotonic tightening**, enforces Fail-Closed `tools/pre-execute` blocking, and ships the `dsh-mirror-index` CLI to build air-gapped Format 1 `index.json` mirrors.
 
 ## Quick Start
 
@@ -32,17 +32,19 @@ plugins:
       maxSummaryBytes: 8192
 ```
 
-3. Call `policy_explain_effective` to inspect merged rules and blocked relaxations, or build an intranet Format 1 mirror index from your terminal:
+3. Run a quick read-only check in chat (for example: *"Call `policy_explain_effective` to show the active enterprise policy and any blocked user relaxations"*), or build an intranet Format 1 mirror index from your terminal:
 
 ```bash
-node bin/dsh-mirror-index.mjs --repos D:\DSHproject\repos --out index.json
+node bin/dsh-mirror-index.mjs --repos ./repos --out index.json
 ```
+
+> **Managed-policy note**: `failClosedOnMissingPolicy` defaults to `false` (pass-through when no OS-managed GPO / MDM / `/etc` policy file is present). Set it to `true` for strict enterprise enforcement.
 
 ## Core Capabilities
 
 - **Cross-platform managed policy sources**: Reads Windows `HKLM\SOFTWARE\Policies\DeepSeekHarness`, macOS `/Library/Managed Preferences/ai.deepseek.harness.plist`, and Linux `/etc/deepseek-harness/policy.json`.
 - **Monotonic tightening engine**: User overrides may only tighten policy (intersect allowlists, union denylists, raise read-only/approval flags, lower quotas); any attempted relaxation is blocked and recorded under `blockedRelaxations`.
-- **Fail-Closed `tools/pre-execute` gate (G5)**: Blocks disabled tools, unauthorized outbound domains, and disallowed writes before execution.
+- **Fail-Closed `tools/pre-execute` gate**: Blocks disabled tools, unauthorized outbound domains, and disallowed writes before execution.
 - **Intranet Format 1 index builder (`dsh-mirror-index`)**: Validates exact SemVer or 40-char Git SHA, `engines.dsh`, `locale/en.json`, `icon.svg <= 32 KiB`, and zero `postinstall` scripts, emitting an offline Format 1 `index.json` (`<= 128 MiB`).
 
 ## How It Works
