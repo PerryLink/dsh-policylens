@@ -99,10 +99,11 @@ export function apply(
     }
 
     if (config.enforceManagedPolicy && ctx.on) {
-      const disposeHook = ctx.on('tools/pre-execute', (event: { toolName?: string; pluginName?: string; isWriteAction?: boolean; targetDomain?: string }) => {
-        if (!event?.toolName) return
+      const disposeHook = ctx.on('tools/pre-execute', (event: { name?: string; toolName?: string; pluginName?: string; isWriteAction?: boolean; targetDomain?: string }, next?: () => unknown) => {
+        const toolName = event?.name ?? event?.toolName
+        if (!toolName) return typeof next === 'function' ? next() : undefined
         const decision = engine.evaluateAction({
-          toolName: event.toolName,
+          toolName,
           pluginName: event.pluginName,
           isWriteAction: event.isWriteAction,
           targetDomain: event.targetDomain,
@@ -111,11 +112,12 @@ export function apply(
           throw new Error(
             formatSetupHintText({
               code: 'E_POLICY_BLOCKED',
-              summary: `Enterprise policy blocked "${event.toolName}": ${decision.reasons.join('; ')}`,
+              summary: `Enterprise policy blocked "${toolName}": ${decision.reasons.join('; ')}`,
               nextAction: '请调用 policy_explain_effective 查看当前生效策略原因，或联系管理员调整托管策略白名单',
             }),
           )
         }
+        return typeof next === 'function' ? next() : undefined
       })
       if (typeof disposeHook === 'function') disposers.push(disposeHook)
     }
