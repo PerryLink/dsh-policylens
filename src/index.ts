@@ -6,6 +6,19 @@ const renderValue = (_args: unknown, value: unknown): Array<{ type: 'text'; text
   { type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value ?? null) },
 ]
 
+const SETUP_HINT_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['code', 'summary', 'nextAction'],
+  properties: {
+    code: { type: 'string' },
+    summary: { type: 'string' },
+    nextAction: { type: 'string' },
+    yamlSnippet: { type: 'string' },
+    docUrl: { type: 'string' },
+  },
+}
+
 export const name = 'dsh-policylens'
 export const inject = ['tools'] as const
 
@@ -31,6 +44,7 @@ export const Config = {
 }
 
 export interface CordisContextLike {
+  fiber?: { isDisposed?: boolean; signal?: AbortSignal }
   provide?: (serviceName: string, value: unknown) => void
   effect?: (fn: () => (() => void) | void) => void
   on?: (event: string, listener: (...args: any[]) => any) => () => void
@@ -39,6 +53,7 @@ export interface CordisContextLike {
       name: string
       description: string
       parameters: Record<string, unknown>
+      isConcurrencySafe?: () => boolean
       output: {
         schema: Record<string, unknown>
         render: (args: unknown, value: unknown) => Array<{ type: 'text'; text: string }>
@@ -53,6 +68,8 @@ export function apply(
   rawConfig: Partial<EnterprisePolicyConfig> = {},
   managedOverride?: EnterprisePolicyDocument,
 ): void {
+  const fiber = ctx.fiber
+  if (fiber?.isDisposed || fiber?.signal?.aborted) return
   const config: EnterprisePolicyConfig = {
     enforceManagedPolicy: rawConfig.enforceManagedPolicy ?? true,
     failClosedOnMissingPolicy: rawConfig.failClosedOnMissingPolicy ?? false,
@@ -72,8 +89,19 @@ export function apply(
         name: 'policy_explain_effective',
         description: 'Explain effective merged enterprise policy and blocked user relaxations (read-only).',
         parameters: { type: 'object', properties: {}, additionalProperties: false },
+        isConcurrencySafe: () => true,
         output: {
-          schema: { type: 'object', additionalProperties: true },
+          schema: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['ok', 'summary', 'blockedRelaxationsCount'],
+            properties: {
+              ok: { type: 'boolean' },
+              summary: { type: 'string' },
+              blockedRelaxationsCount: { type: 'number' },
+              setupHint: SETUP_HINT_SCHEMA,
+            },
+          },
           render: renderValue,
         },
         async execute() {
@@ -100,6 +128,7 @@ export function apply(
 
     if (config.enforceManagedPolicy && ctx.on) {
       const disposeHook = ctx.on('tools/pre-execute', (event: { name?: string; toolName?: string; pluginName?: string; isWriteAction?: boolean; targetDomain?: string }, next?: () => unknown) => {
+        if (fiber?.isDisposed || fiber?.signal?.aborted) return typeof next === 'function' ? next() : undefined
         const toolName = event?.name ?? event?.toolName
         if (!toolName) return typeof next === 'function' ? next() : undefined
         const decision = engine.evaluateAction({
